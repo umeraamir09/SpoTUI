@@ -22,7 +22,7 @@ SpoTUI is a keyboard-first terminal remote for Spotify Connect. It controls play
 
 ## Requirements
 
-- [Bun](https://bun.sh/) >= 1.2.0
+- Rust and Cargo (to build from source), or a release binary
 - Spotify account (Premium required for Spotify Connect playback control)
 - Spotify app registered in the Spotify Developer Dashboard
 
@@ -48,9 +48,10 @@ The app stores non-secret config in the platform config directory and keeps refr
 ### From source
 
 ```bash
-bun install
-bun run start
+cargo run --release
 ```
+
+The binary is `target/release/spotui`.
 
 ### Script installers
 
@@ -77,16 +78,16 @@ spotui
 Common runtime flags:
 
 ```bash
-spotui -- --no-animations
-spotui -- --no-art
-spotui -- --ascii
-spotui -- --256-color
-spotui -- --monochrome
-spotui -- --theme warm-phosphor
-spotui -- --theme midnight-blue
-spotui -- --theme forest-terminal
-spotui -- --theme rosewave
-spotui -- --theme-file ./my-theme.json
+spotui --no-animations
+spotui --no-art
+spotui --ascii
+spotui --256-color
+spotui --monochrome
+spotui --theme warm-phosphor
+spotui --theme midnight-blue
+spotui --theme forest-terminal
+spotui --theme rosewave
+spotui --theme-file ./my-theme.json
 ```
 
 ## Configuration
@@ -95,6 +96,8 @@ spotui -- --theme-file ./my-theme.json
 - `SPOTUI_INSTALL`: overrides installer destination path
 - `--theme <name>`: select a built-in theme preset
 - `--theme-file <path>`: load a custom JSON theme file
+
+On Linux, config lives in `~/.config/spotui/config.toml`. On macOS it lives in `~/Library/Application Support/UmrooFM`. On Windows it lives in `%APPDATA%\UmrooFM`.
 
 Custom theme JSON example:
 
@@ -115,6 +118,7 @@ Custom theme JSON example:
 - `Space`: play/pause
 - `n` / `p`: next/previous
 - `h` / `l` or Left/Right: seek 5s
+- Shift+`h` / Shift+`l`: seek 30s
 - `+` / `-`: volume
 - `m`: mute
 - `s`: shuffle
@@ -123,38 +127,35 @@ Custom theme JSON example:
 - `/`: search
 - `u`: queue
 - `b`: library
-- `q`: quit (when no input field is focused)
+- `g`: browse
+- `,`: themes
+- `?`: key reference
+- `q`: quit (when no input field is focused and the player is showing)
+- `Ctrl+C`: quit from anywhere
 
 ## Lyrics
 
-When opened, SpoTUI checks local `.lrc` files in its config `lyrics` directory first, then falls back to LRCLIB. Lyrics failures do not impact playback.
+When the lyrics panel is open, SpoTUI checks local `.lrc` files in its config `lyrics` directory first, then falls back to LRCLIB. Lyrics failures do not impact playback.
 
 ## Development
 
 ```bash
-bun run typecheck
-bun run lint
-bun run test:unit
-bun run test:integration
-bun run test:visual
-bun run validate
+cargo test
+cargo clippy --all-targets -- -D warnings
 ```
 
 ## Project Structure
 
-- `src/app` - app bootstrap and terminal lifecycle
+- `src/app` - terminal lifecycle and background tasks
 - `src/auth` - OAuth PKCE flow and token lifecycle
 - `src/config` - platform config paths and TOML config
-- `src/spotify` - Spotify Web API client and schemas
+- `src/spotify` - Spotify Web API client
 - `src/playback` - playback state and command handling
 - `src/discovery` - search, queue, liked songs, playlists
-- `src/artwork` - artwork processing and rendering pipeline
-- `src/input` - command routing and keymap integration
+- `src/artwork` - vinyl rasterizer and artwork cache
+- `src/input` - command routing
 - `src/lyrics` - local and LRCLIB lyrics providers
-- `src/ui` - themed terminal UI components
-- `tests/unit` - unit tests
-- `tests/integration` - integration tests
-- `tests/visual` - visual regression tests
+- `src/ui` - ratatui layout, themes, and screens
 
 ## License
 

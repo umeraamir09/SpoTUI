@@ -14,34 +14,49 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            target: bun-linux-x64
+            target: x86_64-unknown-linux-gnu
             name: linux-x64
             ext: ""
           - os: ubuntu-latest
-            target: bun-linux-arm64
+            target: aarch64-unknown-linux-gnu
             name: linux-arm64
             ext: ""
           - os: macos-latest
-            target: bun-darwin-arm64
+            target: aarch64-apple-darwin
             name: darwin-arm64
             ext: ""
           - os: macos-13
-            target: bun-darwin-x64
+            target: x86_64-apple-darwin
             name: darwin-x64
             ext: ""
           - os: windows-latest
-            target: bun-windows-x64
+            target: x86_64-pc-windows-msvc
             name: win-x64
             ext: ".exe"
 
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          bun-version: latest
-      - run: bun install --frozen-lockfile
-      - run: bun build --compile --target=${{ matrix.target }} ./src/index.tsx --outfile dist/spotui-${{ matrix.name }}${{ matrix.ext }} --minify
+          targets: ${{ matrix.target }}
+      - name: Install the Linux arm64 linker
+        if: matrix.target == 'aarch64-unknown-linux-gnu'
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
+      - name: Build
+        shell: bash
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+        run: cargo build --release --target ${{ matrix.target }}
+      - name: Collect binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          binary="spotui"
+          if [ "${{ matrix.ext }}" = ".exe" ]; then
+            binary="spotui.exe"
+          fi
+          cp "target/${{ matrix.target }}/release/${binary}" "dist/spotui-${{ matrix.name }}${{ matrix.ext }}"
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
